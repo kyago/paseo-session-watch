@@ -4,7 +4,7 @@ import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { AgentBoard, type BoardItem, PermissionRow, useAgentBoard } from "./agents";
 import { usePalette } from "./palette";
 import { getRow, hoverIn, hoverOut, setPopover, usePopover } from "./popover";
-import { composerClearance, hoverProps, openAgentRoute, trackPointer } from "./web";
+import { composerClearance, hoverProps, onPermissionShortcut, openAgentRoute, trackPointer } from "./web";
 import { t } from "./text";
 import {
   getWorkspaceRow,
@@ -159,7 +159,9 @@ function WorkspacePopover({ items }: { items: BoardItem[] }) {
     });
   }, [open]);
   if (!open || !workspace) return null;
-  const sessions = items.filter((item) => item.agent.workspaceId === workspace.id);
+  const sessions = items.filter(
+    (item) => item.agent.workspaceId === workspace.id && (!workspace.serverId || item.serverId === workspace.serverId),
+  );
   const { anchor } = workspace;
   // The Sessions row spans the sidebar, so its right edge clears the whole sidebar; the badge alone does not.
   const left = Math.max(anchor.x + anchor.width, sessionsRow ? sessionsRow.x + sessionsRow.width : 0) + GAP;
@@ -189,6 +191,22 @@ function ApprovalCards({ items }: { items: BoardItem[] }) {
   const waiting = items.filter(
     (item) => item.bucket === "needs_input" && !requestIds(item).every((id) => visited.has(id)),
   );
+  const open = (item: BoardItem) => {
+    setVisited((current) => new Set([...current, ...requestIds(item)]));
+    openAgentRoute(item.serverId, item.agent.id, item.agent.workspaceId);
+  };
+  const top = useRef<BoardItem | undefined>(undefined);
+  top.current = waiting[0];
+  // Cmd+Option+G opens the top card's session, as clicking its title does.
+  useEffect(
+    () =>
+      onPermissionShortcut((kind) => {
+        if (kind !== "go" || !top.current) return false;
+        open(top.current);
+        return true;
+      }),
+    [],
+  );
   if (!waiting.length) return null;
   const showHost = new Set(items.map((item) => item.serverId)).size > 1;
   const bottom = Math.max(EDGE, composerClearance(width - EDGE - CARD_WIDTH) + GAP);
@@ -212,13 +230,11 @@ function ApprovalCards({ items }: { items: BoardItem[] }) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("openSession", { title: agent.title ?? t("untitled") })}
-            onPress={() => {
-              setVisited((current) => new Set([...current, ...requestIds(item)]));
-              openAgentRoute(serverId, agent.id, agent.workspaceId);
-            }}
+            onPress={() => open(item)}
           >
             <Text numberOfLines={2} style={{ color: colors.foreground, fontSize: 13, fontWeight: "600" }}>
               {agent.title ?? t("untitled")}
+              {index === 0 ? <Text style={{ color: colors.muted, fontSize: 11, fontWeight: "400" }}> ⌘⌥G</Text> : null}
             </Text>
             <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 11 }}>
               {showHost ? `${host} · ` : ""}

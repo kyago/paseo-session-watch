@@ -2,7 +2,7 @@ import { type PluginSidebarItemProps, useTranslation } from "@getpaseo/plugin/cl
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useEffect, useRef } from "react";
 import { Text, View } from "react-native";
-import { hoverIn, hoverOut, setPopover, setRow, usePopover } from "./popover";
+import { getRow, hoverIn, hoverOut, setPopover, setRow, usePopover } from "./popover";
 import { hoverProps } from "./web";
 import { text } from "./text";
 
@@ -11,13 +11,18 @@ export function SessionsItem({ theme }: PluginSidebarItemProps) {
   const { running, needsInput } = usePopover();
   const { t } = useTranslation(text);
   const ref = useRef<View>(null);
-  const measure = () =>
-    ref.current?.measureInWindow((x, y, width, height) =>
-      setPopover({ anchor: { x, y, width, height } }),
-    );
+  // Each host with the plugin may draw this row; the shared store follows the one in use.
+  const measure = (claim = false) => {
+    const row = ref.current;
+    if (claim) setRow(row);
+    else if (getRow() !== row) return;
+    row?.measureInWindow((x, y, width, height) => setPopover({ anchor: { x, y, width, height } }));
+  };
   useEffect(() => {
-    setRow(ref.current);
+    const row = ref.current;
+    if (!getRow()) setRow(row);
     return () => {
+      if (getRow() !== row) return;
       setRow(null);
       setPopover({ anchor: null, hover: false });
     };
@@ -25,9 +30,9 @@ export function SessionsItem({ theme }: PluginSidebarItemProps) {
   return (
     <View
       ref={ref}
-      onLayout={measure}
+      onLayout={() => measure()}
       {...hoverProps(() => {
-        measure();
+        measure(true);
         hoverIn();
       }, hoverOut)}
     >
@@ -35,7 +40,7 @@ export function SessionsItem({ theme }: PluginSidebarItemProps) {
         icon="Activity"
         label={t("sessions")}
         onPress={() => {
-          measure();
+          measure(true);
           hoverIn();
         }}
         trailing={

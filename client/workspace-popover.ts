@@ -6,7 +6,8 @@ import type { Anchor } from "./popover";
  * hovered workspace in our overlay root, so they meet in one store on globalThis (same reason as popover.ts).
  */
 interface State {
-  workspace: { id: string; name: string; anchor: Anchor } | null;
+  /** `serverId` is absent when an older bundle drew the badge. */
+  workspace: { id: string; serverId?: string; name: string; anchor: Anchor } | null;
   hover: boolean;
 }
 interface Shared {

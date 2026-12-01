@@ -134,18 +134,19 @@ export function composerClearance(left: number): number {
 }
 
 /**
- * Cmd/Ctrl+Option/Alt+Y allows, +N denies: unbound in Paseo's app and desktop menu. Not Cmd+Shift: macOS
- * Stickies takes Cmd+Shift+Y and Paseo's New Window menu Cmd+Shift+N before the page sees them.
+ * Cmd/Ctrl+Option/Alt+Y allows, +N denies, +G goes to the session: unbound in Paseo's app and desktop menu.
+ * Not Cmd+Shift: macOS Stickies takes Cmd+Shift+Y and Paseo's New Window menu Cmd+Shift+N before the page
+ * sees them. The handler returns whether it acted; only then is the key kept from the app.
  */
-export function onPermissionShortcut(handler: (choice: "allow" | "deny") => void): () => void {
+export function onPermissionShortcut(handler: (choice: "allow" | "deny" | "go") => boolean): () => void {
   if (Platform.OS !== "web") return () => {};
   const listener = (event: ShortcutEvent) => {
     if (!(event.metaKey || event.ctrlKey) || !event.altKey || event.shiftKey || event.repeat) return;
-    const choice = event.code === "KeyY" ? "allow" : event.code === "KeyN" ? "deny" : null;
-    if (!choice) return;
+    const choice =
+      event.code === "KeyY" ? "allow" : event.code === "KeyN" ? "deny" : event.code === "KeyG" ? "go" : null;
+    if (!choice || !handler(choice)) return;
     event.preventDefault();
     event.stopPropagation();
-    handler(choice);
   };
   window.addEventListener("keydown", listener, true);
   return () => window.removeEventListener("keydown", listener, true);

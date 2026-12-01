@@ -7,7 +7,7 @@ import { hoverProps } from "./web";
 import { text } from "./text";
 
 /** Session counts on a workspace's sidebar row; hovering them lists the workspace's sessions beside the sidebar. */
-export function WorkspaceSessionsBadge({ workspaceId }: PluginWorkspaceRowBadgeItemProps) {
+export function WorkspaceSessionsBadge({ workspaceId, host }: PluginWorkspaceRowBadgeItemProps) {
   const { t } = useTranslation(text);
   const name = useWorkspace(workspaceId, (workspace) => workspace.name);
   const ref = useRef<View>(null);
@@ -23,7 +23,7 @@ export function WorkspaceSessionsBadge({ workspaceId }: PluginWorkspaceRowBadgeI
   if (!total) return null;
   const open = () =>
     ref.current?.measureInWindow((x, y, width, height) =>
-      showWorkspace({ id: workspaceId, name: name ?? "", anchor: { x, y, width, height } }, ref.current),
+      showWorkspace({ id: workspaceId, serverId: host.id, name: name ?? "", anchor: { x, y, width, height } }, ref.current),
     );
   return (
     <View ref={ref} style={{ flexDirection: "row", gap: 6 }} {...hoverProps(open, leaveWorkspace)}>

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { Explanation } from "../shared/explain";
 
 /**
  * Every host that has this plugin loads its own client bundle into the same window. They share one
@@ -6,8 +7,12 @@ import { useSyncExternalStore } from "react";
  * lists only hosts that registered here, i.e. hosts where the plugin is installed and running.
  */
 interface Instance {
+  /** Absent on bundles older than VERSION 1. */
+  version?: number;
   serverId: string;
   mount: () => () => void;
+  /** This host's permission.explain RPC; the overlay lives in one bundle but cards span every host. */
+  explain?: (input: { requestId: string; command: string }) => Promise<{ explanation: Explanation | null }>;
 }
 interface Shared {
   instances: Instance[];
@@ -15,6 +20,11 @@ interface Shared {
   hostKey: string;
   listeners: Set<() => void>;
 }
+/**
+ * Bump when the overlay or a shared store (hosts, popover, workspace-popover) gains something older
+ * bundles lack; stores must stay readable by older bundles, which still draw the sidebar rows.
+ */
+const VERSION = 1;
 const KEY = "__paseoSessionWatchHosts";
 const g = globalThis as { [KEY]?: Shared };
 const shared = (g[KEY] ??= { instances: [], hostKey: "", listeners: new Set() });
@@ -38,8 +48,12 @@ function sync() {
 }
 
 /** Registers this host's bundle; returns its release. */
-export function registerHost(instance: Instance): () => void {
-  shared.instances.push(instance);
+export function registerHost(input: Omit<Instance, "version">): () => void {
+  const instance: Instance = { ...input, version: VERSION };
+  // Newest bundle first: every bundle's sync() mounts instances[0], and an older leader (another host
+  // on an older version) would draw the cards without this version's features.
+  const older = shared.instances.findIndex((other) => (other.version ?? 0) < VERSION);
+  shared.instances.splice(older < 0 ? shared.instances.length : older, 0, instance);
   try {
     sync();
   } catch (error) {
@@ -66,3 +80,7 @@ export function useInstalledHosts(): ReadonlySet<string> {
   );
   return new Set(hostKey ? hostKey.split("\n") : []);
 }
+
+/** The explain RPC of the host that owns a permission request, if that host's bundle registered one. */
+export const explainOn = (serverId: string): Instance["explain"] =>
+  shared.instances.find((instance) => instance.serverId === serverId && instance.explain)?.explain;

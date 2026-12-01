@@ -1,7 +1,9 @@
 import { getPaseoClient, useHosts } from "@getpaseo/plugin/client";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { useInstalledHosts } from "./hosts";
+import { useQuery } from "@tanstack/react-query";
+import { segments } from "./highlight";
+import { explainOn, useInstalledHosts } from "./hosts";
 import { type Palette, usePalette } from "./palette";
 import { onPermissionShortcut, openAgentRoute } from "./web";
 import { t, type TextKey } from "./text";
@@ -183,6 +185,16 @@ export function PermissionRow({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const command = commandOf(permission);
+  // Haiku's summary and risky spots, fetched once per request (the daemon started it when the agent asked).
+  const explained = useQuery({
+    queryKey: ["explain", serverId, permission.id],
+    queryFn: async () =>
+      (await explainOn(serverId)?.({ requestId: permission.id, command: command! }))?.explanation ?? null,
+    enabled: !!command,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const explanation = explained.data;
   // Questions need typed answers, which belong in the session itself.
   const choices: {
     label: string;
@@ -229,8 +241,10 @@ export function PermissionRow({
   useEffect(() => {
     if (!shortcuts) return;
     return onPermissionShortcut((kind) => {
-      const choice = choiceRef.current[kind];
-      if (choice && !pendingRef.current) void respondRef.current(choice.response);
+      const choice = kind === "go" ? undefined : choiceRef.current[kind];
+      if (!choice || pendingRef.current) return false;
+      void respondRef.current(choice.response);
+      return true;
     });
   }, [shortcuts]);
   const hint = (choice: (typeof choices)[number]) =>
@@ -252,17 +266,42 @@ export function PermissionRow({
         {permission.title ?? permission.name}
       </Text>
       {command ? (
-        <Text
-          numberOfLines={1}
-          ellipsizeMode="tail"
-          style={{
-            color: colors.foreground,
-            fontSize: 11,
-            fontFamily: "monospace",
-          }}
-        >
-          $ {command}
-        </Text>
+        <>
+          {explanation || explained.isFetching ? (
+            <Text style={{ color: explanation ? colors.foreground : colors.muted, fontSize: 12 }}>
+              {explanation ? explanation.summary : t("explaining")}
+            </Text>
+          ) : null}
+          <Text
+            numberOfLines={8}
+            ellipsizeMode="tail"
+            style={{ color: colors.foreground, fontSize: 11, fontFamily: "monospace" }}
+          >
+            ${" "}
+            {segments(command, explanation?.risks.map((risk) => risk.text)).map((segment, index) =>
+              segment.risky ? (
+                <Text
+                  key={index}
+                  style={{ color: colors.danger, backgroundColor: "rgba(239,68,68,0.15)", fontWeight: "600" }}
+                >
+                  {segment.text}
+                </Text>
+              ) : (
+                segment.text
+              ),
+            )}
+          </Text>
+          {explanation?.risks.map((risk, index) => (
+            <Text key={index} numberOfLines={2} style={{ fontSize: 11, color: colors.muted }}>
+              <Text style={{ color: colors.danger }}>⚠ </Text>
+              <Text style={{ fontFamily: "monospace", color: colors.foreground }}>
+                {risk.text.length > 40 ? `${risk.text.slice(0, 40)}…` : risk.text}
+              </Text>
+              {" — "}
+              {risk.reason}
+            </Text>
+          ))}
+        </>
       ) : null}
       {permission.description ? (
         <Text numberOfLines={3} style={{ color: colors.muted, fontSize: 11 }}>

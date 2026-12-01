@@ -2,7 +2,8 @@
 
 A [Paseo](https://paseo.sh) plugin for the desktop app that keeps sessions waiting on you in view.
 
-- **Approval cards.** When an agent asks for permission, a card appears at the bottom right of the window, above the message box, and stays until the request is answered or you open the session from the card. It shows the session title, the request (a shell command is shown as one `$ command` line) and the request's own actions, or allow and deny when it has none. Questions have no buttons and are answered in the session; clicking the card title opens it. At most three cards are shown, with a count for the rest. Cmd+Option+Y allows and Cmd+Option+N denies the first request on the top card (Ctrl+Alt on Windows and Linux).
+- **Approval cards.** When an agent asks for permission, a card appears at the bottom right of the window, above the message box, and stays until the request is answered or you open the session from the card. It shows the session title, the request (a shell command is shown as one `$ command` line) and the request's own actions, or allow and deny when it has none. Questions have no buttons and are answered in the session; clicking the card title opens it. At most three cards are shown, with a count for the rest. Cmd+Option+Y allows and Cmd+Option+N denies the first request on the top card, and Cmd+Option+G opens its session (Ctrl+Alt on Windows and Linux).
+- **Command summaries.** When an agent asks to run a shell command, the daemon asks Claude Haiku, through the local Claude Code CLI (`claude -p --model haiku`), for a one-sentence summary and the parts that delete, overwrite, escalate, send data out or run downloaded code. The card shows the summary, the full command with those parts highlighted in red, and a short reason for each. Until Haiku answers (usually 5 to 10 seconds), common risky patterns such as `rm`, `sudo`, `curl | sh` and `git push --force` are highlighted by built-in rules. If the CLI is missing or fails, the card shows the command as before. The highlight is a reading aid, not your agent's own approval rule.
 - **Session list.** A row in the sidebar header shows how many sessions are running and how many need input. Hovering or clicking it shows the list beside the row. Sessions are ordered by your most recent message, newest first, and labelled needs input, failed, running, or finished but unread. Finished sessions are folded away behind a count. Selecting a session opens it.
 - **Workspace badges.** Each workspace row in the sidebar shows how many sessions it has (background helpers without a tab are not counted), with running and needs-input counts when there are any. Hovering the badges lists that workspace's sessions beside the sidebar; selecting one opens it. The badges can be hidden from the sidebar's Show menu. They count sessions only, not terminal or file tabs.
 
@@ -27,6 +28,7 @@ Requires Paseo 0.16.0 or later. Plugins are trusted, unsandboxed code; read the 
 npm install
 npm run typecheck
 node --experimental-strip-types client/hosts.check.mjs
+node --experimental-strip-types client/highlight.check.mjs
 paseo plugin install /absolute/path/to/paseo-session-watch
 paseo plugin reload session-watch
 ```
