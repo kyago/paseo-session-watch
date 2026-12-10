@@ -14,7 +14,8 @@
     "shared/"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/ && node --experimental-strip-types client/hosts.check.mjs && node --experimental-strip-types client/highlight.check.mjs"
   },
   "devDependencies": {
     "@getpaseo/plugin": "^0.16.1",

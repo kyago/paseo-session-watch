@@ -3,9 +3,13 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { explain } from "./server/explain";
+import { listEntries, matchFiles } from "./server/files";
 import { explainRpc } from "./shared/explain";
 import { hostIdRpc } from "./shared/host";
+import { clientLog, searchFiles } from "./shared/search";
+import { triggerSettings } from "./shared/settings";
 
+const FOLDERS = 8;
 const HOME = process.env.PASEO_HOME ?? join(homedir(), ".paseo");
 
 export default function contribute(server: PluginServerContext) {
@@ -19,6 +23,19 @@ export default function contribute(server: PluginServerContext) {
   server.addHook("agent.permission.before", async ({ request }) => {
     const command = request.detail?.type === "shell" ? request.detail.command : request.input?.command;
     if (typeof command === "string" && command.trim()) void explain(request.id, command);
+  });
+  // Reference search. The client reads these through settings RPCs the daemon only exposes once the server registers them.
+  server.registerSettings(triggerSettings);
+  server.handle(clientLog, ({ message }) => {
+    console.log(`[client] ${message}`);
+    return {};
+  });
+  // Matching folders lead, so a reference to a whole folder is one pick; files follow.
+  server.handle(searchFiles, async ({ cwd, query, limit }) => {
+    const { files, dirs } = await listEntries(cwd);
+    const folders = matchFiles(dirs, query, FOLDERS).hits.map((path) => ({ path, kind: "directory" as const }));
+    const { hits, total } = matchFiles(files, query, limit);
+    return { files: [...folders, ...hits.map((path) => ({ path, kind: "file" as const }))], total: total + folders.length, indexed: files.length };
   });
   return () => {};
 }

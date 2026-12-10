@@ -1,12 +1,19 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { AppRegistry, Platform } from "react-native";
+import { clickPill, installTrigger } from "./client/composer";
 import { OverlayRoot } from "./client/overlay";
+import { installPills, PILL_TITLE } from "./client/pills";
+import { SearchBox } from "./client/search-box";
+import { SettingsBridge } from "./client/settings-bridge";
+import { TriggerSettingsScreen } from "./client/settings-screen";
+import { shared } from "./client/shared-state";
 import { registerHost } from "./client/hosts";
 import { SessionsItem } from "./client/sidebar";
 import { WorkspaceSessionsBadge } from "./client/workspace-badge";
 import { createOverlayRoot } from "./client/web";
 import { explainRpc } from "./shared/explain";
 import { hostIdRpc } from "./shared/host";
+import { clientLog } from "./shared/search";
 import { setI18n, text } from "./client/text";
 
 const APP_KEY = "paseo-session-watch";
@@ -27,9 +34,25 @@ function mount(): () => void {
   };
 }
 
-/** Desktop only. Each host's bundle registers its serverId; one shared panel lists only those hosts. */
+/** The "참조 검색" pill above every chat box (files and other sessions), its shortcut and its settings. Phones too. */
+function installReferenceSearch(client: PluginClientContext): () => void {
+  shared.log = (message) => void client.rpc(clientLog, { message }).catch(() => {});
+  const removers = [
+    installPills(client, SearchBox),
+    client.addSettingsScreen({ id: "trigger", title: "Options", icon: "Keyboard", Component: TriggerSettingsScreen }),
+    client.addSidebarFooterItem({ id: "settings-bridge", title: "참조 검색 단축키 설정", Component: SettingsBridge }),
+    // The shortcut presses the pill of the open chat. A brand-new session has no agent, so no pill yet.
+    installTrigger(() => void clickPill(PILL_TITLE)),
+  ];
+  return () => {
+    for (const remove of removers) void remove();
+  };
+}
+
+/** The session list and approval cards are desktop only: each host's bundle registers its serverId and one shared panel lists only those hosts. */
 export default function contribute(client: PluginClientContext) {
-  if (Platform.OS !== "web") return () => {};
+  const stopSearch = installReferenceSearch(client);
+  if (Platform.OS !== "web") return stopSearch;
   setI18n(client.i18n);
   let release: (() => void) | null = null;
   let removeItem: (() => void) | null = null;
@@ -54,6 +77,7 @@ export default function contribute(client: PluginClientContext) {
       console.warn("[session-watch] could not start on this host; it stays out of the list", error),
     );
   return () => {
+    stopSearch();
     stopped = true;
     release?.();
     removeItem?.();

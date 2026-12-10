@@ -1,11 +1,11 @@
 {
   "id": "session-watch",
   "name": "Session watch",
-  "description": "Approval cards and a session list for agents that are waiting on you.",
+  "description": "Approval cards and a session list for agents that are waiting on you, and a pill above the chat box that finds files and other sessions to reference.",
   "translations": {
     "ko": {
       "name": "세션 현황",
-      "description": "응답을 기다리는 에이전트의 승인 카드와 세션 목록을 보여준다."
+      "description": "응답을 기다리는 에이전트의 승인 카드와 세션 목록을 보여주고, 채팅창 위 알약에서 파일과 다른 세션을 찾아 참조로 넣는다."
     }
   },
   "media": [],
