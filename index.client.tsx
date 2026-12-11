@@ -15,6 +15,9 @@ import { explainRpc } from "./shared/explain";
 import { hostIdRpc } from "./shared/host";
 import { clientLog } from "./shared/search";
 import { setI18n, text } from "./client/text";
+import { installTitles } from "./client/titles";
+import { AboutScreen } from "./client/about-screen";
+import { installReopenTab } from "./client/reopen-tab";
 
 const APP_KEY = "paseo-session-watch";
 
@@ -39,7 +42,7 @@ function installReferenceSearch(client: PluginClientContext): () => void {
   shared.log = (message) => void client.rpc(clientLog, { message }).catch(() => {});
   const removers = [
     installPills(client, SearchBox),
-    client.addSettingsScreen({ id: "trigger", title: "Options", icon: "Keyboard", Component: TriggerSettingsScreen }),
+    client.addSettingsScreen({ id: "trigger", title: "참조 검색", icon: "Keyboard", Component: TriggerSettingsScreen }),
     client.addSidebarFooterItem({ id: "settings-bridge", title: "참조 검색 단축키 설정", Component: SettingsBridge }),
     // The shortcut presses the pill of the open chat. A brand-new session has no agent, so no pill yet.
     installTrigger(() => void clickPill(PILL_TITLE)),
@@ -51,7 +54,18 @@ function installReferenceSearch(client: PluginClientContext): () => void {
 
 /** The session list and approval cards are desktop only: each host's bundle registers its serverId and one shared panel lists only those hosts. */
 export default function contribute(client: PluginClientContext) {
-  const stopSearch = installReferenceSearch(client);
+  // Registered first so the feature guide is the plugin's first settings tab.
+  const stopAbout = client.addSettingsScreen({ id: "about", title: "기능 안내", icon: "Info", Component: AboutScreen });
+  const stopSearchOnly = installReferenceSearch(client);
+  const stopTitles = installTitles(client);
+  // Cmd/Ctrl+Shift+Y reopens the last closed agent or file tab (formerly the reopen-tab plugin). No-op off web.
+  const stopReopen = installReopenTab();
+  const stopSearch = () => {
+    void stopAbout();
+    stopReopen();
+    stopSearchOnly();
+    stopTitles();
+  };
   if (Platform.OS !== "web") return stopSearch;
   setI18n(client.i18n);
   let release: (() => void) | null = null;

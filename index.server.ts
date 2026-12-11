@@ -8,6 +8,7 @@ import { explainRpc } from "./shared/explain";
 import { hostIdRpc } from "./shared/host";
 import { clientLog, searchFiles } from "./shared/search";
 import { triggerSettings } from "./shared/settings";
+import { installTitles } from "./server/titles/index.ts";
 
 const FOLDERS = 8;
 const HOME = process.env.PASEO_HOME ?? join(homedir(), ".paseo");
@@ -37,5 +38,6 @@ export default function contribute(server: PluginServerContext) {
     const { hits, total } = matchFiles(files, query, limit);
     return { files: [...folders, ...hits.map((path) => ({ path, kind: "file" as const }))], total: total + folders.length, indexed: files.length };
   });
-  return () => {};
+  // Purpose titles for sessions (formerly the session-titles plugin).
+  return installTitles(server);
 }
