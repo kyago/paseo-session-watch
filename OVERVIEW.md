@@ -1,4 +1,4 @@
-Session watch keeps sessions that wait on you in view on the Paseo desktop window.
+My Paseo Toolkit bundles session helpers for Paseo. It keeps sessions that wait on you in view on the desktop window, finds files and other sessions to reference, names sessions after their purpose, and reopens closed tabs.
 
 When an agent asks for permission, a card appears at the bottom right, above the message box, and stays until it is answered or you open the session from the card. The card shows the session title and the request, with buttons to allow or deny. Questions are answered in the session, which opens when you click the card title. Up to three cards are shown, with a count for the rest. Cmd+Option+Y allows and Cmd+Option+N denies the first request on the top card, and Cmd+Option+G opens its session.
 
