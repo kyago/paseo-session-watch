@@ -1,7 +1,7 @@
 {
   "id": "session-watch",
   "name": "My Paseo Toolkit",
-  "description": "Approval cards with shell command summaries, a session list and workspace badges, a reference search pill for files and other sessions, automatic purpose-based session titles, and Cmd/Ctrl+Shift+Y to reopen the last closed tab. See the 기능 안내 tab for details.",
+  "description": "Approval cards with shell command summaries, a session list and workspace badges, a reference search pill for files and other sessions, and automatic purpose-based session titles. See the 기능 안내 tab for details.",
   "translations": {
     "ko": {
       "name": "내 Paseo 도구함",

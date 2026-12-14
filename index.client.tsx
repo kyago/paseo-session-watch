@@ -17,7 +17,6 @@ import { clientLog } from "./shared/search";
 import { setI18n, text } from "./client/text";
 import { installTitles } from "./client/titles";
 import { AboutScreen } from "./client/about-screen";
-import { installReopenTab } from "./client/reopen-tab";
 
 const APP_KEY = "paseo-session-watch";
 
@@ -58,11 +57,8 @@ export default function contribute(client: PluginClientContext) {
   const stopAbout = client.addSettingsScreen({ id: "about", title: "기능 안내", icon: "Info", Component: AboutScreen });
   const stopSearchOnly = installReferenceSearch(client);
   const stopTitles = installTitles(client);
-  // Cmd/Ctrl+Shift+Y reopens the last closed agent or file tab (formerly the reopen-tab plugin). No-op off web.
-  const stopReopen = installReopenTab();
   const stopSearch = () => {
     void stopAbout();
-    stopReopen();
     stopSearchOnly();
     stopTitles();
   };
