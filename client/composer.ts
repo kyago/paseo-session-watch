@@ -111,8 +111,8 @@ export function clickPill(title: string): boolean {
 
 /**
  * Puts a reference (a quoted path or a session) into the chat box where the shortcut was pressed (or
- * at the caret) and returns focus there. React owns the box, so the value goes through the prototype
- * setter and an input event, the way React reads user typing.
+ * at the caret) and returns focus there once the caller has closed the popover. React owns the box, so
+ * the value goes through the prototype setter and an input event, the way React reads user typing.
  */
 export function insertReference(reference: string, pending?: { composer: unknown; start: number; end: number }): boolean {
   if (Platform.OS !== "web") return false;
@@ -125,8 +125,11 @@ export function insertReference(reference: string, pending?: { composer: unknown
   if (!setter) return false;
   setter.call(composer, text);
   composer.dispatchEvent(new Event("input", { bubbles: true }));
-  composer.focus();
-  composer.setSelectionRange(caret, caret);
+  // While the popover is open Paseo pulls focus back into it, and closing it focuses the pill; go after both.
+  setTimeout(() => {
+    composer.focus();
+    composer.setSelectionRange(caret, caret);
+  }, 0);
   return true;
 }
 
