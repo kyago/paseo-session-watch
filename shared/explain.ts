@@ -21,6 +21,6 @@ export type Explanation = z.infer<typeof explanationSchema>;
 
 export const explainRpc = defineRpc({
   name: "permission.explain",
-  input: z.object({ requestId: z.string().min(1), command: z.string().min(1).max(20_000), reason: z.string().optional() }),
+  input: z.object({ requestId: z.string().min(1), command: z.string().min(1).max(20_000), reason: z.string().optional(), cwd: z.string().min(1).optional() }),
   output: z.object({ explanation: explanationSchema.nullable() }),
 });

@@ -199,7 +199,7 @@ export function PermissionRow({
   const explained = useQuery({
     queryKey: ["explain", serverId, permission.id],
     queryFn: async () =>
-      (await explainOn(serverId)?.({ requestId: permission.id, command: command!, reason: permission.description }))?.explanation ?? null,
+      (await explainOn(serverId)?.({ requestId: permission.id, command: command!, reason: permission.description, cwd: permission.provider === "claude" ? agent.cwd : undefined }))?.explanation ?? null,
     enabled: !!command,
     staleTime: Infinity,
     retry: false,

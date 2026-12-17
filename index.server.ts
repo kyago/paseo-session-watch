@@ -19,13 +19,16 @@ export default function contribute(server: PluginServerContext) {
   server.handle(hostIdRpc, async () => ({
     serverId: (await readFile(join(HOME, "server-id"), "utf8")).trim(),
   }));
-  server.handle(explainRpc, async ({ requestId, command, reason }) => ({ explanation: await explain(requestId, command, reason) }));
+  // `cwd` is set only for Claude sessions: the ask rules are Claude Code's.
+  const explainRequest = async (requestId: string, command: string, reason?: string, cwd?: string) =>
+    explain(requestId, command, reason, cwd !== undefined && matchAskRules(command, await askRules(cwd)).length > 0);
+  server.handle(explainRpc, async ({ requestId, command, reason, cwd }) => ({ explanation: await explainRequest(requestId, command, reason, cwd) }));
   server.handle(triggersRpc, async ({ command, cwd }) => ({ triggers: matchAskRules(command, await askRules(cwd)) }));
   // Start as soon as the agent asks, so the summary is often ready when the card appears. Not awaited:
   // the hook must not hold up the request.
-  server.addHook("agent.permission.before", async ({ request }) => {
+  server.addHook("agent.permission.before", async ({ agent, request }) => {
     const command = request.detail?.type === "shell" ? request.detail.command : request.input?.command;
-    if (typeof command === "string" && command.trim()) void explain(request.id, command, request.description);
+    if (typeof command === "string" && command.trim()) void explainRequest(request.id, command, request.description, request.provider === "claude" ? agent.cwd : undefined);
   });
   // Reference search. The client reads these through settings RPCs the daemon only exposes once the server registers them.
   server.registerSettings(triggerSettings);

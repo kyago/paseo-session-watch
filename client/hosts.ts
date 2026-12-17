@@ -12,7 +12,7 @@ interface Instance {
   serverId: string;
   mount: () => () => void;
   /** This host's permission.explain RPC; the overlay lives in one bundle but cards span every host. */
-  explain?: (input: { requestId: string; command: string; reason?: string }) => Promise<{ explanation: Explanation | null }>;
+  explain?: (input: { requestId: string; command: string; reason?: string; cwd?: string }) => Promise<{ explanation: Explanation | null }>;
   /** This host's permission.triggers RPC; absent on bundles older than VERSION 2. */
   triggers?: (input: { command: string; cwd: string }) => Promise<{ triggers: Trigger[] }>;
 }
