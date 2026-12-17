@@ -11,7 +11,7 @@ import { registerHost } from "./client/hosts";
 import { SessionsItem } from "./client/sidebar";
 import { WorkspaceSessionsBadge } from "./client/workspace-badge";
 import { createOverlayRoot } from "./client/web";
-import { explainRpc } from "./shared/explain";
+import { explainRpc, triggersRpc } from "./shared/explain";
 import { hostIdRpc } from "./shared/host";
 import { clientLog } from "./shared/search";
 import { setI18n, text } from "./client/text";
@@ -72,7 +72,7 @@ export default function contribute(client: PluginClientContext) {
     .rpc(hostIdRpc, {})
     .then(({ serverId }) => {
       if (stopped) return;
-      release = registerHost({ serverId, mount, explain: (input) => client.rpc(explainRpc, input) });
+      release = registerHost({ serverId, mount, explain: (input) => client.rpc(explainRpc, input), triggers: (input) => client.rpc(triggersRpc, input) });
       // Only once this host is in the list, so the row never shows for a host the list leaves out.
       removeItem = client.addSidebarHeaderItem({ id: "sessions", title: text.message("sessions"), Component: SessionsItem });
       // Apps older than this API have no addWorkspaceRowBadgeItem.

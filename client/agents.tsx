@@ -2,8 +2,8 @@ import { getPaseoClient, useHosts } from "@getpaseo/plugin/client";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { segments } from "./highlight";
-import { explainOn, useInstalledHosts } from "./hosts";
+import { rangesOf, segments } from "./highlight";
+import { explainOn, triggersOn, useInstalledHosts } from "./hosts";
 import { type Palette, usePalette } from "./palette";
 import { onPermissionShortcut, openAgentRoute } from "./web";
 import { t, type TextKey } from "./text";
@@ -153,10 +153,11 @@ function commandOf(permission: Permission): string | null {
     permission.detail?.type === "shell"
       ? permission.detail.command
       : permission.input?.command;
-  return typeof raw === "string" && raw.trim()
-    ? raw.replace(/\s+/g, " ").trim()
-    : null;
+  return typeof raw === "string" && raw.trim() ? raw : null;
 }
+
+/** Newlines decide where a command splits, so matching sees the raw text and only the card folds it. */
+const fold = (text: string) => text.replace(/\s+/g, " ");
 
 function ago(iso: string): string {
   const minutes = Math.max(
@@ -185,16 +186,31 @@ export function PermissionRow({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const command = commandOf(permission);
+  // The parts that hit the user's own Claude Code ask rules: the reason for the card, so they win over Haiku's guess.
+  const matched = useQuery({
+    queryKey: ["triggers", serverId, permission.id],
+    queryFn: async () => (await triggersOn(serverId)?.({ command: command!, cwd: agent.cwd }))?.triggers ?? [],
+    enabled: !!command && permission.provider === "claude",
+    staleTime: Infinity,
+    retry: false,
+  });
+  const triggers = matched.data ?? [];
   // Haiku's summary and risky spots, fetched once per request (the daemon started it when the agent asked).
   const explained = useQuery({
     queryKey: ["explain", serverId, permission.id],
     queryFn: async () =>
-      (await explainOn(serverId)?.({ requestId: permission.id, command: command! }))?.explanation ?? null,
+      (await explainOn(serverId)?.({ requestId: permission.id, command: command!, reason: permission.description }))?.explanation ?? null,
     enabled: !!command,
     staleTime: Infinity,
     retry: false,
   });
   const explanation = explained.data;
+  const risks = triggers.length
+    ? triggers.map(({ start, end, rule }) => ({ text: command!.slice(start, end), reason: t("askRule", { rule }) }))
+    : (explanation?.risks ?? []);
+  const ranges = triggers.length
+    ? triggers.map(({ start, end }): [number, number] => [start, end])
+    : rangesOf(command ?? "", risks.map((risk) => risk.text));
   // Questions need typed answers, which belong in the session itself.
   const choices: {
     label: string;
@@ -278,24 +294,24 @@ export function PermissionRow({
             style={{ color: colors.foreground, fontSize: 11, fontFamily: "monospace" }}
           >
             ${" "}
-            {segments(command, explanation?.risks.map((risk) => risk.text)).map((segment, index) =>
+            {segments(command, ranges).map((segment, index) =>
               segment.risky ? (
                 <Text
                   key={index}
                   style={{ color: colors.danger, backgroundColor: "rgba(239,68,68,0.15)", fontWeight: "600" }}
                 >
-                  {segment.text}
+                  {fold(segment.text)}
                 </Text>
               ) : (
-                segment.text
+                fold(segment.text)
               ),
             )}
           </Text>
-          {explanation?.risks.map((risk, index) => (
+          {risks.map((risk, index) => (
             <Text key={index} numberOfLines={2} style={{ fontSize: 11, color: colors.muted }}>
               <Text style={{ color: colors.danger }}>⚠ </Text>
               <Text style={{ fontFamily: "monospace", color: colors.foreground }}>
-                {risk.text.length > 40 ? `${risk.text.slice(0, 40)}…` : risk.text}
+                {risk.text.length > 80 ? `${fold(risk.text).slice(0, 80)}…` : fold(risk.text)}
               </Text>
               {" — "}
               {risk.reason}

@@ -4,7 +4,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { explain } from "./server/explain";
 import { listEntries, matchFiles } from "./server/files";
-import { explainRpc } from "./shared/explain";
+import { askRules, matchAskRules } from "./server/rules";
+import { explainRpc, triggersRpc } from "./shared/explain";
 import { hostIdRpc } from "./shared/host";
 import { clientLog, searchFiles } from "./shared/search";
 import { triggerSettings } from "./shared/settings";
@@ -18,12 +19,13 @@ export default function contribute(server: PluginServerContext) {
   server.handle(hostIdRpc, async () => ({
     serverId: (await readFile(join(HOME, "server-id"), "utf8")).trim(),
   }));
-  server.handle(explainRpc, async ({ requestId, command }) => ({ explanation: await explain(requestId, command) }));
+  server.handle(explainRpc, async ({ requestId, command, reason }) => ({ explanation: await explain(requestId, command, reason) }));
+  server.handle(triggersRpc, async ({ command, cwd }) => ({ triggers: matchAskRules(command, await askRules(cwd)) }));
   // Start as soon as the agent asks, so the summary is often ready when the card appears. Not awaited:
   // the hook must not hold up the request.
   server.addHook("agent.permission.before", async ({ request }) => {
     const command = request.detail?.type === "shell" ? request.detail.command : request.input?.command;
-    if (typeof command === "string" && command.trim()) void explain(request.id, command);
+    if (typeof command === "string" && command.trim()) void explain(request.id, command, request.description);
   });
   // Reference search. The client reads these through settings RPCs the daemon only exposes once the server registers them.
   server.registerSettings(triggerSettings);

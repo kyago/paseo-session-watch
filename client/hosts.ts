@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Explanation } from "../shared/explain";
+import type { Explanation, Trigger } from "../shared/explain";
 
 /**
  * Every host that has this plugin loads its own client bundle into the same window. They share one
@@ -12,7 +12,9 @@ interface Instance {
   serverId: string;
   mount: () => () => void;
   /** This host's permission.explain RPC; the overlay lives in one bundle but cards span every host. */
-  explain?: (input: { requestId: string; command: string }) => Promise<{ explanation: Explanation | null }>;
+  explain?: (input: { requestId: string; command: string; reason?: string }) => Promise<{ explanation: Explanation | null }>;
+  /** This host's permission.triggers RPC; absent on bundles older than VERSION 2. */
+  triggers?: (input: { command: string; cwd: string }) => Promise<{ triggers: Trigger[] }>;
 }
 interface Shared {
   instances: Instance[];
@@ -24,7 +26,7 @@ interface Shared {
  * Bump when the overlay or a shared store (hosts, popover, workspace-popover) gains something older
  * bundles lack; stores must stay readable by older bundles, which still draw the sidebar rows.
  */
-const VERSION = 1;
+const VERSION = 2;
 const KEY = "__paseoSessionWatchHosts";
 const g = globalThis as { [KEY]?: Shared };
 const shared = (g[KEY] ??= { instances: [], hostKey: "", listeners: new Set() });
@@ -84,3 +86,7 @@ export function useInstalledHosts(): ReadonlySet<string> {
 /** The explain RPC of the host that owns a permission request, if that host's bundle registered one. */
 export const explainOn = (serverId: string): Instance["explain"] =>
   shared.instances.find((instance) => instance.serverId === serverId && instance.explain)?.explain;
+
+/** The same for the RPC that matches a command against that host's Claude Code ask rules. */
+export const triggersOn = (serverId: string): Instance["triggers"] =>
+  shared.instances.find((instance) => instance.serverId === serverId && instance.triggers)?.triggers;
