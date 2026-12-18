@@ -1,5 +1,5 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { explain } from "./server/explain";
@@ -9,6 +9,7 @@ import { explainRpc, triggersRpc } from "./shared/explain";
 import { hostIdRpc } from "./shared/host";
 import { clientLog, searchFiles } from "./shared/search";
 import { triggerSettings } from "./shared/settings";
+import { domDumpRpc } from "./shared/vertical-tabs";
 import { installTitles } from "./server/titles/index.ts";
 
 const FOLDERS = 8;
@@ -42,6 +43,14 @@ export default function contribute(server: PluginServerContext) {
     const folders = matchFiles(dirs, query, FOLDERS).hits.map((path) => ({ path, kind: "directory" as const }));
     const { hits, total } = matchFiles(files, query, limit);
     return { files: [...folders, ...hits.map((path) => ({ path, kind: "file" as const }))], total: total + folders.length, indexed: files.length };
+  });
+  // Vertical tabs, debug only: saves the tab area markup for realigning the CSS selectors.
+  server.handle(domDumpRpc, async ({ name, html }) => {
+    const dir = join(HOME, "vertical-tabs");
+    await mkdir(dir, { recursive: true });
+    const path = join(dir, `${name.replace(/[^\w.-]/g, "_")}.html`);
+    await writeFile(path, html);
+    return { path };
   });
   // Purpose titles for sessions (formerly the session-titles plugin).
   return installTitles(server);

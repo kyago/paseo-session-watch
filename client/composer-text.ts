@@ -16,15 +16,6 @@ export function matchesWords(text: string, query: string): boolean {
   return words.length > 0 && words.every((word) => haystack.includes(word));
 }
 
-/** Puts a reference into the text with a space on each side, keeping it a separate word. */
-export function spliceReference(text: string, start: number, end: number, reference: string): { text: string; caret: number } {
-  const before = text.slice(0, start);
-  const after = text.slice(end);
-  const lead = before && !/\s$/.test(before) ? " " : "";
-  const next = `${before}${lead}${reference} `;
-  return { text: `${next}${after}`, caret: next.length };
-}
-
 /** True when a trigger typed here starts a word, the same rule Paseo applies to `@`. */
 export function startsWord(text: string, caret: number): boolean {
   return caret === 0 || !/[\w+]/.test(text[caret - 1]);

@@ -1,11 +1,11 @@
 {
   "id": "session-watch",
   "name": "My Paseo Toolkit",
-  "description": "Approval cards with shell command summaries, a session list and workspace badges, a reference search pill for files and other sessions, and automatic purpose-based session titles. See the 기능 안내 tab for details.",
+  "description": "Approval cards with shell command summaries, a session list and workspace badges, a reference search in the composer toolbar for files and other sessions, automatic purpose-based session titles, and vertical workspace tabs. See the 기능 안내 tab for details.",
   "translations": {
     "ko": {
       "name": "내 Paseo 도구함",
-      "description": "응답을 기다리는 에이전트의 승인 카드와 세션 목록을 보여주고, 채팅창 위 알약에서 파일과 다른 세션을 찾아 참조로 넣으며, 세션 제목을 대화 목적에 맞게 자동으로 짓는다."
+      "description": "응답을 기다리는 에이전트의 승인 카드와 세션 목록을 보여주고, 입력창 툴바에서 파일과 다른 세션을 찾아 참조로 넣으며, 세션 제목을 대화 목적에 맞게 자동으로 짓고, 워크스페이스 탭을 왼쪽 세로 탭으로 바꾼다."
     }
   },
   "media": [],

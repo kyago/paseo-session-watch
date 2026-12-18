@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-// This plugin typechecks without the DOM library. Declare only what this module uses.
+// Declares only the DOM parts this module uses.
 interface OverlayElement {
   id: string;
   style: { cssText: string };

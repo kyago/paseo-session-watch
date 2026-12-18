@@ -15,7 +15,7 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/ && node --experimental-strip-types client/hosts.check.mjs && node --experimental-strip-types client/highlight.check.mjs"
+    "test": "node --test test/ && node --experimental-strip-types client/hosts.check.mjs && node --experimental-strip-types client/highlight.check.mjs && node --experimental-strip-types client/vertical-tabs/drag.check.mjs && node --experimental-strip-types client/vertical-tabs/layout.check.mjs"
   },
   "devDependencies": {
     "@getpaseo/plugin": "^0.16.1",

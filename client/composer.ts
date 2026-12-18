@@ -1,8 +1,8 @@
 import { Platform } from "react-native";
-import { isCharacterTrigger, matchesShortcut, parseShortcut, spliceReference, startsWord, workspaceIdFromPath, type Shortcut } from "./composer-text";
+import { isCharacterTrigger, matchesShortcut, parseShortcut, startsWord, workspaceIdFromPath, type Shortcut } from "./composer-text";
 import { shared } from "./shared-state";
 
-// This plugin typechecks without the DOM library. Declare only what this module uses.
+// Declares only the DOM parts this module uses.
 interface TextArea {
   tagName: string;
   value: string;
@@ -38,7 +38,7 @@ declare const window: {
   addEventListener(type: string, listener: (event: KeyEvent) => void, capture: boolean): void;
   removeEventListener(type: string, listener: (event: KeyEvent) => void, capture: boolean): void;
 };
-declare const Event: new (type: string, init: { bubbles: boolean }) => unknown;
+declare function getComputedStyle(element: unknown): { visibility: string };
 type PressInit = { bubbles: boolean; cancelable: boolean; button: number; buttons: number; pointerId: number; pointerType: string; isPrimary: boolean };
 declare const MouseEvent: new (type: string, init: PressInit) => unknown;
 declare const PointerEvent: new (type: string, init: PressInit) => unknown;
@@ -82,8 +82,8 @@ export function installTrigger(open: (workspaceId: string) => void): () => void 
     event.preventDefault();
     event.stopPropagation();
     const now = Date.now();
-    if (now - (shared.lastTriggerAt ?? 0) < 200) return;
-    shared.lastTriggerAt = now;
+    if (now - (shared.lastToolbarTriggerAt ?? 0) < 200) return;
+    shared.lastToolbarTriggerAt = now;
     const composer = isComposer(active) ? active : document.querySelector(COMPOSER);
     shared.pending = composer ? { workspaceId, composer, start: composer.selectionStart, end: composer.selectionEnd } : undefined;
     open(workspaceId);
@@ -93,43 +93,20 @@ export function installTrigger(open: (workspaceId: string) => void): () => void 
   return () => window.removeEventListener("keydown", onKeyDown, true);
 }
 
-/** Presses the visible pill with this accessibility label, if the page shows one. */
+/** Presses the visible toolbar control (or pill) with this accessibility label, if the page shows one. */
 export function clickPill(title: string): boolean {
   if (Platform.OS !== "web") return false;
-  // Tabs and workspaces in the background stay mounted with 0x0 pills, and they can come first in the page.
+  // Tabs and workspaces in the background stay mounted at 0x0, and they can come first in the page.
   const pill = Array.from(document.querySelectorAll(`[aria-label="${title}"]`)).find((element) => {
     const { width, height } = element.getBoundingClientRect();
-    return width > 0 && height > 0;
+    // Paseo also keeps an invisible copy of toolbar controls to measure what fits.
+    return width > 0 && height > 0 && getComputedStyle(element).visibility !== "hidden";
   });
   if (!pill) return false;
-  // The pill is a menu trigger; depending on Paseo's build it opens on pointer down or on click, so send the whole press.
+  // The control is a menu trigger; depending on Paseo's build it opens on pointer down or on click, so send the whole press.
   for (const [type, Ctor] of [["pointerdown", PointerEvent], ["mousedown", MouseEvent], ["pointerup", PointerEvent], ["mouseup", MouseEvent], ["click", MouseEvent]] as const) {
     pill.dispatchEvent(new Ctor(type, { bubbles: true, cancelable: true, button: 0, buttons: type.endsWith("down") ? 1 : 0, pointerId: 1, pointerType: "mouse", isPrimary: true }));
   }
-  return true;
-}
-
-/**
- * Puts a reference (a quoted path or a session) into the chat box where the shortcut was pressed (or
- * at the caret) and returns focus there once the caller has closed the popover. React owns the box, so
- * the value goes through the prototype setter and an input event, the way React reads user typing.
- */
-export function insertReference(reference: string, pending?: { composer: unknown; start: number; end: number }): boolean {
-  if (Platform.OS !== "web") return false;
-  const composer = (pending?.composer as TextArea | undefined) ?? document.querySelector(COMPOSER);
-  if (!composer) return false;
-  const start = pending?.start ?? composer.selectionStart;
-  const end = pending?.end ?? composer.selectionEnd;
-  const { text, caret } = spliceReference(composer.value, Math.min(start, composer.value.length), Math.min(end, composer.value.length), reference);
-  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(composer), "value")?.set;
-  if (!setter) return false;
-  setter.call(composer, text);
-  composer.dispatchEvent(new Event("input", { bubbles: true }));
-  // While the popover is open Paseo pulls focus back into it, and closing it focuses the pill; go after both.
-  setTimeout(() => {
-    composer.focus();
-    composer.setSelectionRange(caret, caret);
-  }, 0);
   return true;
 }
 

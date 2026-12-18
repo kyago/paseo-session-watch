@@ -2,8 +2,7 @@ import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { AppRegistry, Platform } from "react-native";
 import { clickPill, installTrigger } from "./client/composer";
 import { OverlayRoot } from "./client/overlay";
-import { installPills, PILL_TITLE } from "./client/pills";
-import { SearchBox } from "./client/search-box";
+import { ReferenceSearch, TOOLBAR_TITLE } from "./client/toolbar";
 import { SettingsBridge } from "./client/settings-bridge";
 import { TriggerSettingsScreen } from "./client/settings-screen";
 import { shared } from "./client/shared-state";
@@ -16,6 +15,7 @@ import { hostIdRpc } from "./shared/host";
 import { clientLog } from "./shared/search";
 import { setI18n, text } from "./client/text";
 import { installTitles } from "./client/titles";
+import { installVerticalTabs } from "./client/vertical-tabs/index";
 import { AboutScreen } from "./client/about-screen";
 
 const APP_KEY = "paseo-session-watch";
@@ -36,15 +36,16 @@ function mount(): () => void {
   };
 }
 
-/** The "참조 검색" pill above every chat box (files and other sessions), its shortcut and its settings. Phones too. */
+/** "참조 검색" in every composer toolbar (files and other sessions), its shortcut and its settings. Phones too. */
 function installReferenceSearch(client: PluginClientContext): () => void {
   shared.log = (message) => void client.rpc(clientLog, { message }).catch(() => {});
   const removers = [
-    installPills(client, SearchBox),
     client.addSettingsScreen({ id: "trigger", title: "참조 검색", icon: "Keyboard", Component: TriggerSettingsScreen }),
     client.addSidebarFooterItem({ id: "settings-bridge", title: "참조 검색 단축키 설정", Component: SettingsBridge }),
-    // The shortcut presses the pill of the open chat. A brand-new session has no agent, so no pill yet.
-    installTrigger(() => void clickPill(PILL_TITLE)),
+    // Apps older than this API have no addComposerItem.
+    client.addComposerItem?.({ id: "reference-search", Component: ReferenceSearch }) ?? (() => {}),
+    // The shortcut presses the toolbar control. A host still on an older bundle presses its own pill.
+    installTrigger(() => void clickPill(TOOLBAR_TITLE)),
   ];
   return () => {
     for (const remove of removers) void remove();
@@ -57,10 +58,12 @@ export default function contribute(client: PluginClientContext) {
   const stopAbout = client.addSettingsScreen({ id: "about", title: "기능 안내", icon: "Info", Component: AboutScreen });
   const stopSearchOnly = installReferenceSearch(client);
   const stopTitles = installTitles(client);
+  const stopVerticalTabs = installVerticalTabs(client);
   const stopSearch = () => {
     void stopAbout();
     stopSearchOnly();
     stopTitles();
+    stopVerticalTabs();
   };
   if (Platform.OS !== "web") return stopSearch;
   setI18n(client.i18n);

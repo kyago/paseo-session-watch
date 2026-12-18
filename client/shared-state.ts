@@ -16,6 +16,8 @@ interface Shared {
   focusListeners: Set<() => void>;
   /** Every host installs a key listener; this keeps one key press from firing twice. */
   lastTriggerAt?: number;
+  /** The same guard for bundles that press the toolbar control. Older bundles on another host claim lastTriggerAt for their pill and would block these. */
+  lastToolbarTriggerAt?: number;
   /** Diagnostics to the daemon log; set by whichever host installed last. */
   log?: (message: string) => void;
 }
